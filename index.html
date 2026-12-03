@@ -42,11 +42,23 @@ label,.lbl{display:block;font-weight:600;margin-bottom:6px;font-size:.95rem}
 input,select{width:100%;font:inherit;font-size:1.05rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;
   background:var(--paper);color:var(--ink);min-height:48px}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input[type="date"]{cursor:pointer}
+input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;padding:4px}
+.seg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:4px;margin:2px 0 8px}
+.seg-or{position:relative;z-index:1;display:grid;place-items:center;min-width:34px;height:26px;padding:0 9px;margin:0 -8px;
+  border-radius:999px;background:var(--ink);color:var(--paper);font-size:.68rem;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;line-height:1;box-shadow:0 0 0 3px var(--paper);user-select:none}
+.seg button{border:0;background:transparent;color:var(--ink-soft);font:inherit;font-weight:600;border-radius:7px;padding:9px 6px;min-height:44px;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent-bg);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+#datesBox .datenote:empty{display:none}
 .field{margin-bottom:14px}
 .row{display:grid;gap:10px}
 .row.two{grid-template-columns:1fr 1fr}
 .row.three{grid-template-columns:repeat(3,1fr)}
 .sublbl{font-size:.8rem;color:var(--ink-soft);margin-bottom:3px;display:block}
+.words{color:var(--accent);font-weight:600;font-size:.92rem;margin:6px 0 0;min-height:1.3em;overflow-wrap:anywhere}
+.datenote{color:var(--accent);font-weight:600;font-size:.9rem;margin:8px 0 10px;min-height:1.2em}
+.or{color:var(--ink-soft);font-size:.82rem;margin:10px 0 6px}
 .actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:6px}
 .btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px;cursor:pointer;min-height:50px}
 .btn.primary{background:var(--accent);color:#fff}
@@ -103,7 +115,8 @@ footer{text-align:center;color:var(--ink-soft);font-size:.82rem;padding:10px 0 2
   <div class="card">
     <div class="field">
       <label for="principal"><span id="t_principal"></span></label>
-      <input id="principal" type="number" inputmode="decimal" min="0" step="any" placeholder="100000">
+      <input id="principal" type="number" inputmode="decimal" min="0" step="any" placeholder="100000" aria-describedby="pWords">
+      <p class="words" id="pWords" aria-live="polite"></p>
     </div>
 
     <div class="field">
@@ -124,11 +137,28 @@ footer{text-align:center;color:var(--ink-soft);font-size:.82rem;padding:10px 0 2
     </div>
 
     <div class="field">
-      <span class="lbl"><span id="t_time"></span> <span class="hint" id="t_timehint"></span></span>
-      <div class="row three">
-        <div><span class="sublbl" id="t_years"></span><input id="years" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_years"></div>
-        <div><span class="sublbl" id="t_months"></span><input id="months" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_months"></div>
-        <div><span class="sublbl" id="t_days"></span><input id="days" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_days"></div>
+      <span class="lbl"><span id="t_time"></span></span>
+      <div class="seg" role="tablist" aria-label="Time input method">
+        <button type="button" role="tab" id="segDates" aria-selected="true"></button>
+        <span class="seg-or" id="t_or" aria-hidden="true"></span>
+        <button type="button" role="tab" id="segPeriod" aria-selected="false"></button>
+      </div>
+      <p class="or" id="t_timehint"></p>
+
+      <div id="datesBox">
+        <div class="row two">
+          <div><span class="sublbl" id="t_from"></span><input id="dFrom" type="date" aria-labelledby="t_from"></div>
+          <div><span class="sublbl" id="t_to"></span><input id="dTo" type="date" aria-labelledby="t_to"></div>
+        </div>
+        <p class="datenote" id="dateNote" aria-live="polite"></p>
+      </div>
+
+      <div id="periodBox" hidden>
+        <div class="row three">
+          <div><span class="sublbl" id="t_years"></span><input id="years" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_years"></div>
+          <div><span class="sublbl" id="t_months"></span><input id="months" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_months"></div>
+          <div><span class="sublbl" id="t_days"></span><input id="days" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-labelledby="t_days"></div>
+        </div>
       </div>
     </div>
 
@@ -180,7 +210,7 @@ const T = {
     simple:"Simple Interest", compound:"Compound Interest",
     principal:"Principal amount (₹)", rate:"Interest rate", rateval:"Rate (%)", ratebasis:"Rate is charged",
     perYear:"per year", perMonth:"per month",
-    time:"Time period", timehint:"(fill any one or more)", years:"Years", months:"Months", days:"Days",
+    time:"Time period", from:"Start date", to:"End date", errDates:"End date must be on or after the start date.", datesLabel:"Dates", or:"OR", segDates:"Pick dates", segPeriod:"Enter period", hintDates:"Choose the start and end date. We count the years, months and days for you.", hintPeriod:"Type how long the money is kept. Fill one box or all three.", errDatesMissing:"Pick both the start date and the end date.", years:"Years", months:"Months", days:"Days",
     freq:"Interest is added to principal", f1:"Every year", f2:"Every 6 months", f4:"Every 3 months", f12:"Every month", f365:"Every day",
     calc:"Calculate", reset:"Reset",
     principalOut:"Principal", interestOut:"Interest", totalOut:"Total amount (Principal + Interest)",
@@ -197,7 +227,7 @@ const T = {
     simple:"సాధారణ వడ్డీ", compound:"చక్రవడ్డీ",
     principal:"అసలు మొత్తం (₹)", rate:"వడ్డీ రేటు", rateval:"రేటు (%)", ratebasis:"వడ్డీ రేటు వర్తించే కాలం",
     perYear:"సంవత్సరానికి", perMonth:"నెలకు",
-    time:"కాలం", timehint:"(ఏదైనా ఒకటి లేదా ఎక్కువ నింపండి)", years:"సంవత్సరాలు", months:"నెలలు", days:"రోజులు",
+    time:"కాలం", from:"ప్రారంభ తేదీ", to:"ముగింపు తేదీ", errDates:"ముగింపు తేదీ, ప్రారంభ తేదీ కంటే ముందు ఉండకూడదు.", datesLabel:"తేదీలు", or:"లేదా", segDates:"తేదీలు ఎంచుకోండి", segPeriod:"కాలం నమోదు చేయండి", hintDates:"ప్రారంభ, ముగింపు తేదీలు ఎంచుకోండి. సంవత్సరాలు, నెలలు, రోజులు మేమే లెక్కిస్తాం.", hintPeriod:"డబ్బు ఎంతకాలం ఉందో ఇవ్వండి. ఒక బాక్స్ లేదా మూడూ నింపవచ్చు.", errDatesMissing:"ప్రారంభ మరియు ముగింపు తేదీలు రెండూ ఎంచుకోండి.", years:"సంవత్సరాలు", months:"నెలలు", days:"రోజులు",
     freq:"వడ్డీని అసలుకు కలిపే విధానం", f1:"ప్రతి సంవత్సరం", f2:"ప్రతి 6 నెలలకు", f4:"ప్రతి 3 నెలలకు", f12:"ప్రతి నెల", f365:"ప్రతి రోజు",
     calc:"లెక్కించు", reset:"రీసెట్",
     principalOut:"అసలు", interestOut:"వడ్డీ", totalOut:"మొత్తం (అసలు + వడ్డీ)",
@@ -213,11 +243,75 @@ const T = {
 
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
-let lang = "en", mode = "simple", last = null;
+let lang = "en", mode = "simple", timeMode = "dates", last = null;
 
 const money = n => "₹" + n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num = (n,d=4) => (+n.toFixed(d)).toLocaleString("en-IN",{maximumFractionDigits:d});
 const val = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+
+/* ---------- Amount in words (Indian system: thousand, lakh, crore) ---------- */
+const EN_ONES=["","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+const EN_TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+function enBelow1000(n){
+  const out=[]; const h=Math.floor(n/100), r=n%100;
+  if(h) out.push(EN_ONES[h]+" hundred");
+  if(r){ out.push(r<20 ? EN_ONES[r] : EN_TENS[Math.floor(r/10)] + (r%10 ? " "+EN_ONES[r%10] : "")); }
+  return out.join(" ");
+}
+function enWords(n){
+  if(n===0) return "zero";
+  const parts=[];
+  const crore=Math.floor(n/1e7); n%=1e7;
+  const lakh=Math.floor(n/1e5); n%=1e5;
+  const thou=Math.floor(n/1e3); n%=1e3;
+  if(crore) parts.push(enBelow1000(crore)+" crore");
+  if(lakh) parts.push(enBelow1000(lakh)+" lakh");
+  if(thou) parts.push(enBelow1000(thou)+" thousand");
+  if(n) parts.push(enBelow1000(n));
+  return parts.join(" ");
+}
+const TE_ONES=["","ఒకటి","రెండు","మూడు","నాలుగు","ఐదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది","పదకొండు","పన్నెండు","పదమూడు","పద్నాలుగు","పదిహేను","పదహారు","పదిహేడు","పద్దెనిమిది","పంతొమ్మిది"];
+const TE_TENS=["","","ఇరవై","ముప్పై","నలభై","యాభై","అరవై","డెబ్బై","ఎనభై","తొంభై"];
+function teBelow100(r){ return r<20 ? TE_ONES[r] : TE_TENS[Math.floor(r/10)] + (r%10 ? " "+TE_ONES[r%10] : ""); }
+function teBelow1000(n, joined){
+  // joined = true when another word follows (uses the linking forms: వందల / నూట)
+  const h=Math.floor(n/100), r=n%100, out=[];
+  if(h===1) out.push(r ? "నూట" : (joined ? "వంద" : "వంద"));
+  else if(h>1) out.push(TE_ONES[h] + (r ? " వందల" : (joined ? " వందల" : " వందలు")));
+  if(r) out.push(teBelow100(r));
+  return out.join(" ");
+}
+function teWords(n){
+  if(n===0) return "సున్నా";
+  const crore=Math.floor(n/1e7); n%=1e7;
+  const lakh=Math.floor(n/1e5); n%=1e5;
+  const thou=Math.floor(n/1e3); n%=1e3;
+  const parts=[];
+  const more = (g) => (g.some(x=>x>0));          // anything left after this group?
+  if(crore){ const f = more([lakh,thou,n]); parts.push(crore===1 ? "కోటి" : teBelow1000(crore,true)+(f?" కోట్ల":" కోట్లు")); }
+  if(lakh){ const f = more([thou,n]); parts.push(lakh===1 ? (f?"లక్షా":"లక్ష") : teBelow1000(lakh,true)+(f?" లక్షల":" లక్షలు")); }
+  if(thou){ const f = more([n]); parts.push(thou===1 ? "వెయ్యి" : teBelow1000(thou,true)+(f?" వేల":" వేలు")); }
+  if(n) parts.push(teBelow1000(n,false));
+  return parts.join(" ");
+}
+function updateWords(){
+  const el = $("pWords");
+  const raw = parseFloat($("principal").value);
+  if(isNaN(raw) || raw <= 0){ el.textContent = ""; return; }
+  const v = Math.round(raw*100)/100;
+  if(v >= 1e13){ el.textContent = ""; return; }
+  const whole = Math.floor(v), paise = Math.round((v-whole)*100);
+  let txt;
+  if(lang==="en"){
+    txt = whole ? enWords(whole)+" rupees" : "";
+    if(paise) txt += (txt?" and ":"") + enWords(paise) + " paise";
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+  } else {
+    txt = whole ? teWords(whole)+" రూపాయలు" : "";
+    if(paise) txt += (txt?" మరియు ":"") + teWords(paise) + " పైసలు";
+  }
+  el.textContent = txt;
+}
 
 /* ---------- UI text ---------- */
 function applyLang(){
@@ -226,7 +320,7 @@ function applyLang(){
   $("btnEn").setAttribute("aria-pressed", lang==="en");
   $("btnTe").setAttribute("aria-pressed", lang==="te");
   const map = {t_title:"title",t_sub:"sub",t_principal:"principal",t_rate:"rate",t_rateval:"rateval",t_ratebasis:"ratebasis",
-    t_time:"time",t_timehint:"timehint",t_years:"years",t_months:"months",t_days:"days",t_freq:"freq",
+    t_time:"time",segDates:"segDates",segPeriod:"segPeriod",t_or:"or",t_from:"from",t_to:"to",t_years:"years",t_months:"months",t_days:"days",t_freq:"freq",
     calc:"calc",reset:"reset",t_explain:"explain",t_table:"table",t_footer:"footer",copy:"copy",share:"share"};
   for(const id in map) $(id).textContent = t[map[id]];
   $("tabSimple").textContent = t.simple; $("tabCompound").textContent = t.compound;
@@ -234,6 +328,9 @@ function applyLang(){
   const fr = $("freq").options; [1,2,4,12,365].forEach((v,i)=> fr[i].textContent = t["f"+v]);
   document.title = lang==="te" ? "వడ్డీ కాలిక్యులేటర్ | Interest Calculator" : "Interest Calculator | వడ్డీ కాలిక్యులేటర్";
   try{ localStorage.setItem("lang", lang); }catch(e){}
+  applyTimeHint();
+  updateFromDates();
+  updateWords();
   if(last) render(last);
 }
 
@@ -245,14 +342,55 @@ function setMode(m){
   $("result").hidden = true; last = null; $("err").textContent = "";
 }
 
+/* ---------- Dates -> years / months / days ---------- */
+const fmtDate = s => s.split("-").reverse().join("-");
+function diffYMD(s,e){
+  const [y1,m1,d1]=s.split("-").map(Number), [y2,m2,d2]=e.split("-").map(Number);
+  let total = (y2-y1)*12 + (m2-m1);
+  if(d2 < d1) total--;                                   // last month is not complete yet
+  // anchor = start date moved forward by `total` months (day clamped to month length)
+  const ay = y1 + Math.floor((m1-1+total)/12), am = (m1-1+total)%12;
+  const ad = Math.min(d1, new Date(Date.UTC(ay, am+1, 0)).getUTCDate());
+  const D = Math.round((Date.UTC(y2,m2-1,d2) - Date.UTC(ay,am,ad)) / 86400000);
+  return {Y:Math.floor(total/12), M:total%12, D};
+}
+function applyTimeHint(){ $("t_timehint").textContent = T[lang][timeMode==="dates" ? "hintDates" : "hintPeriod"]; }
+function setTimeMode(tm){
+  timeMode = tm;
+  $("segDates").setAttribute("aria-selected", tm==="dates");
+  $("segPeriod").setAttribute("aria-selected", tm==="period");
+  $("datesBox").hidden = tm !== "dates";
+  $("periodBox").hidden = tm !== "period";
+  applyTimeHint();
+  if(tm==="dates") updateFromDates();   // refresh from dates, or clear stale numbers if no dates yet
+  $("err").textContent = "";
+}
+function updateFromDates(){
+  const note = $("dateNote"), a = $("dFrom").value, b = $("dTo").value;
+  note.style.color = "";
+  const wipe = () => { if(timeMode==="dates") ["years","months","days"].forEach(id=>$(id).value=""); };
+  if(!a || !b){ note.textContent = ""; wipe(); return; }
+  if(b < a){ note.style.color = "var(--err)"; note.textContent = T[lang].errDates; wipe(); return; }
+  const r = diffYMD(a,b);
+  $("years").value = r.Y; $("months").value = r.M; $("days").value = r.D;
+  const txt = (r.Y||r.M||r.D) ? timeText(r) : "0";
+  note.textContent = `${fmtDate(a)} → ${fmtDate(b)} = ${txt}`;
+}
+function clearDates(){ $("dFrom").value=""; $("dTo").value=""; $("dateNote").textContent=""; }
+
 /* ---------- Calculation ---------- */
 function compute(){
   const t = T[lang];
   const P = val("principal"), r = val("rate");
   const Y = val("years"), M = val("months"), D = val("days");
+  const from = timeMode==="dates" ? $("dFrom").value : "", to = timeMode==="dates" ? $("dTo").value : "";
   if([P,r,Y,M,D].some(x=>x<0)) return {error:t.errNeg};
   if(!(P>0)) return {error:t.errP};
   if(!(r>0)) return {error:t.errR};
+  if(timeMode==="dates"){
+    if(!from || !to) return {error:t.errDatesMissing};
+    if(to < from) return {error:t.errDates};
+  }
   if(!(Y+M+D>0)) return {error:t.errT};
 
   const per = $("ratePer").value;
@@ -266,7 +404,7 @@ function compute(){
   const factor = Math.pow(1+i/100, N);
   const A_c = P*factor, CI = A_c - P;
 
-  return {mode, P, r, per, R, Y, M, D, tYears, n, SI, A_s:P+SI, i, N, factor, A_c, CI};
+  return {mode, from:(from&&to)?from:null, to:(from&&to)?to:null, P, r, per, R, Y, M, D, tYears, n, SI, A_s:P+SI, i, N, factor, A_c, CI};
 }
 
 /* ---------- Rendering ---------- */
@@ -339,6 +477,7 @@ function buildSteps(d){
   // 2 inputs
   S.push({t: en?"Your inputs":"మీరిచ్చిన వివరాలు",
     b: m(`${en?"Principal (P)":"అసలు (P)"} = ${money(d.P)}\n${en?"Rate":"రేటు"} = ${num(d.r)}% ${rateWord}\n${en?"Time":"కాలం"} = ${timeText(d)}`+
+         (d.from?`\n${T[lang].datesLabel} = ${fmtDate(d.from)} → ${fmtDate(d.to)}`:"")+
          (d.mode==="compound"?`\n${en?"Interest added":"వడ్డీ కలిపేది"} = ${T[lang]["f"+d.n]}  (n = ${d.n})`:""))});
 
   // 3 rate to yearly
@@ -353,10 +492,11 @@ function buildSteps(d){
   }
 
   // 4 time to years
-  const pureYears = d.Y>0 && !d.M && !d.D;
+  const pureYears = d.Y>0 && !d.M && !d.D && !d.from;
+  const dateStep = d.from ? m(`${fmtDate(d.from)} → ${fmtDate(d.to)}\n= ${timeText(d)}`)+p(en?"The calendar gap between the two dates is counted in full years, then full months, then remaining days.":"రెండు తేదీల మధ్య వ్యవధిని ముందు పూర్తి సంవత్సరాలు, తర్వాత పూర్తి నెలలు, మిగిలిన రోజులుగా లెక్కించాం.") : "";
   S.push({t: en?"Convert time to years":"కాలాన్ని సంవత్సరాలలోకి మార్చండి",
-    b: pureYears ? m(`t = ${num(d.tYears,6)} ${en?"years":"సంవత్సరాలు"}`)+p(en?"Time is already in years.":"కాలం ఇప్పటికే సంవత్సరాలలో ఉంది.")
-                 : m(timeConv(d))+p(en?"1 year = 12 months = 365 days.":"1 సంవత్సరం = 12 నెలలు = 365 రోజులు.")});
+    b: dateStep + (pureYears ? m(`t = ${num(d.tYears,6)} ${en?"years":"సంవత్సరాలు"}`)+p(en?"Time is already in years.":"కాలం ఇప్పటికే సంవత్సరాలలో ఉంది.")
+                 : m(timeConv(d))+p(en?"1 year = 12 months = 365 days.":"1 సంవత్సరం = 12 నెలలు = 365 రోజులు.")) });
 
   if(d.mode==="simple"){
     S.push({t: en?"Calculate the interest":"వడ్డీని లెక్కించండి",
@@ -414,10 +554,17 @@ $("calc").addEventListener("click", ()=>{
 });
 ["principal","rate","years","months","days"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter") $("calc").click(); }));
 $("reset").addEventListener("click", ()=>{
-  ["principal","rate","years","months","days"].forEach(id=>$(id).value="");
-  $("ratePer").value="year"; $("freq").value="1";
+  ["principal","rate","years","months","days"].forEach(id=>$(id).value=""); clearDates(); updateWords();
+  $("ratePer").value="year"; $("freq").value="1"; setTimeMode("dates");
   $("result").hidden = true; last=null; $("err").textContent="";
 });
+$("principal").addEventListener("input", updateWords);
+$("segDates").addEventListener("click", ()=>setTimeMode("dates"));
+$("segPeriod").addEventListener("click", ()=>setTimeMode("period"));
+["dFrom","dTo"].forEach(id=>$(id).addEventListener("click", e=>{ try{ e.currentTarget.showPicker(); }catch(err){} }));
+$("dFrom").addEventListener("change", updateFromDates);
+$("dTo").addEventListener("change", updateFromDates);
+["years","months","days"].forEach(id=>$(id).addEventListener("input", clearDates));
 $("tabSimple").addEventListener("click", ()=>setMode("simple"));
 $("tabCompound").addEventListener("click", ()=>setMode("compound"));
 $("btnEn").addEventListener("click", ()=>{ lang="en"; applyLang(); });
