@@ -115,7 +115,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:.82rem;padding:10px 0 2
   <div class="card">
     <div class="field">
       <label for="principal"><span id="t_principal"></span></label>
-      <input id="principal" type="number" inputmode="decimal" min="0" step="any" placeholder="100000" aria-describedby="pWords">
+      <input id="principal" type="text" inputmode="decimal" autocomplete="off" placeholder="1,00,000" aria-describedby="pWords">
       <p class="words" id="pWords" aria-live="polite"></p>
     </div>
 
@@ -247,6 +247,27 @@ let lang = "en", mode = "simple", timeMode = "dates", last = null;
 
 const money = n => "₹" + n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num = (n,d=4) => (+n.toFixed(d)).toLocaleString("en-IN",{maximumFractionDigits:d});
+const getP = () => parseFloat($("principal").value.replace(/,/g,"")) || 0;
+function indianGroup(d){
+  if(d.length<=3) return d;
+  return d.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,",") + "," + d.slice(-3);   // 1,00,000 style
+}
+function fmtPrincipalInput(){
+  const el = $("principal"), old = el.value;
+  const caret = el.selectionStart == null ? old.length : el.selectionStart;
+  let sig = old.slice(0,caret).replace(/[^0-9.]/g,"").length;      // digits/dot before the caret
+  const raw = old.replace(/[^0-9.]/g,"");
+  const dot = raw.indexOf(".");
+  let ip = (dot>=0 ? raw.slice(0,dot) : raw).replace(/^0+(?=\d)/,"").slice(0,13);
+  const dp = dot>=0 ? raw.slice(dot+1).replace(/\./g,"").slice(0,2) : null;
+  if(ip==="" && dp!==null){ ip="0"; if(sig>0) sig++; }
+  const out = indianGroup(ip) + (dp!==null ? "."+dp : "");
+  if(out === old) return;
+  el.value = out;
+  let cnt=0, pos=0;
+  while(pos<out.length && cnt<sig){ if(/[0-9.]/.test(out[pos])) cnt++; pos++; }
+  try{ el.setSelectionRange(pos,pos); }catch(e){}
+}
 const val = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
 
 /* ---------- Amount in words (Indian system: thousand, lakh, crore) ---------- */
@@ -264,7 +285,7 @@ function enWords(n){
   const crore=Math.floor(n/1e7); n%=1e7;
   const lakh=Math.floor(n/1e5); n%=1e5;
   const thou=Math.floor(n/1e3); n%=1e3;
-  if(crore) parts.push(enBelow1000(crore)+" crore");
+  if(crore) parts.push((crore<1000 ? enBelow1000(crore) : enWords(crore))+" crore");
   if(lakh) parts.push(enBelow1000(lakh)+" lakh");
   if(thou) parts.push(enBelow1000(thou)+" thousand");
   if(n) parts.push(enBelow1000(n));
@@ -288,7 +309,7 @@ function teWords(n){
   const thou=Math.floor(n/1e3); n%=1e3;
   const parts=[];
   const more = (g) => (g.some(x=>x>0));          // anything left after this group?
-  if(crore){ const f = more([lakh,thou,n]); parts.push(crore===1 ? "కోటి" : teBelow1000(crore,true)+(f?" కోట్ల":" కోట్లు")); }
+  if(crore){ const f = more([lakh,thou,n]); parts.push(crore===1 ? "కోటి" : (crore<1000 ? teBelow1000(crore,true) : teWords(crore).replace(/ వేలు$/," వేల").replace(/ లక్షలు$/," లక్షల").replace(/ వందలు$/," వందల"))+(f?" కోట్ల":" కోట్లు")); }
   if(lakh){ const f = more([thou,n]); parts.push(lakh===1 ? (f?"లక్షా":"లక్ష") : teBelow1000(lakh,true)+(f?" లక్షల":" లక్షలు")); }
   if(thou){ const f = more([n]); parts.push(thou===1 ? "వెయ్యి" : teBelow1000(thou,true)+(f?" వేల":" వేలు")); }
   if(n) parts.push(teBelow1000(n,false));
@@ -296,7 +317,7 @@ function teWords(n){
 }
 function updateWords(){
   const el = $("pWords");
-  const raw = parseFloat($("principal").value);
+  const raw = getP();
   if(isNaN(raw) || raw <= 0){ el.textContent = ""; return; }
   const v = Math.round(raw*100)/100;
   if(v >= 1e13){ el.textContent = ""; return; }
@@ -381,7 +402,7 @@ function clearDates(){ $("dFrom").value=""; $("dTo").value=""; $("dateNote").tex
 /* ---------- Calculation ---------- */
 function compute(){
   const t = T[lang];
-  const P = val("principal"), r = val("rate");
+  const P = getP(), r = val("rate");
   const Y = val("years"), M = val("months"), D = val("days");
   const from = timeMode==="dates" ? $("dFrom").value : "", to = timeMode==="dates" ? $("dTo").value : "";
   if([P,r,Y,M,D].some(x=>x<0)) return {error:t.errNeg};
@@ -558,7 +579,7 @@ $("reset").addEventListener("click", ()=>{
   $("ratePer").value="year"; $("freq").value="1"; setTimeMode("dates");
   $("result").hidden = true; last=null; $("err").textContent="";
 });
-$("principal").addEventListener("input", updateWords);
+$("principal").addEventListener("input", ()=>{ fmtPrincipalInput(); updateWords(); });
 $("segDates").addEventListener("click", ()=>setTimeMode("dates"));
 $("segPeriod").addEventListener("click", ()=>setTimeMode("period"));
 ["dFrom","dTo"].forEach(id=>$(id).addEventListener("click", e=>{ try{ e.currentTarget.showPicker(); }catch(err){} }));
